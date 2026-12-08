@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="c/icon.png">
+<meta property="og:title" content="Pluck">
+<meta property="og:description" content="Save anything you see. A free downloader for Mac and Windows.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chamatheyestudio.github.io/pluck/">
+<meta property="og:image" content="https://chamatheyestudio.github.io/pluck/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pluck: paste a link from Instagram, TikTok, YouTube or Pinterest and save it to your computer">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://chamatheyestudio.github.io/pluck/og.jpg">
+<title>Pluck</title>
+<meta name="description" content="Pluck is a free downloader for Mac and Windows. Paste a link from Instagram, TikTok, YouTube, Pinterest or almost anywhere and it lands on your computer, ready to edit.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap">
+<style>
+/* Layout: an Apple style product page in Pluck's own Matte Black. A quiet bar with one action, the name and a line
+   over the real app, a row of highlights, then one claim per screen, each with a working piece of Pluck to try. */
+:root {
+  --bg: #070707;
+  --tile: #111110;       /* cards and stages, one step up */
+  --tile-2: #1B1A18;     /* controls inside them */
+  --line: #262420;
+  --ink: #E9E5DC;
+  --muted: #A29D92;      /* supporting copy, still readable */
+  --gold: #C9B48A;       /* Matte Black Records gold: the action, and nothing else */
+  --gold-ink: #120F08;
+  --sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --s-hero: clamp(84px, 14vw, 200px);
+  --s-head: clamp(42px, 5.8vw, 84px);
+  --s-sub: clamp(20px, 1.8vw, 26px);
+  --s-body: 17px;
+  --s-small: 14px;
+  --gutter: clamp(16px, 3.4vw, 48px);
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(64px + env(safe-area-inset-top, 0px)); }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: var(--s-body); line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: clip; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+a { color: inherit; }
+img { display: block; max-width: 100%; height: auto; }
+p { margin: 0; }
+h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.04em; line-height: 1.02; text-wrap: balance; }
+em, .serif { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+.frame { max-width: 1240px; margin: 0 auto; padding-left: max(var(--gutter), env(safe-area-inset-left, 0px)); padding-right: max(var(--gutter), env(safe-area-inset-right, 0px)); }
+.center { text-align: center; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
+.tnum { font-variant-numeric: tabular-nums; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 50px; padding: 0 28px; border-radius: 999px; background: var(--gold); color: var(--gold-ink); font: 600 var(--s-body) var(--sans); text-decoration: none; border: 0; cursor: pointer; transition: transform 140ms var(--ease-out), background-color 180ms ease; }
+.btn:hover { background: #D9C69E; }
+.btn:active { transform: scale(.96); }
+.btn svg { width: 18px; height: 18px; flex: none; }
+.btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.btn.ghost:hover { box-shadow: inset 0 0 0 1px var(--muted); }
+
+/* bar */
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid transparent; }
+.bar .frame { height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.mark { display: flex; align-items: baseline; gap: 8px; text-decoration: none; }
+.mark b { font-weight: 650; font-size: 21px; letter-spacing: -0.04em; }
+.mark em { color: var(--gold); font-size: 16px; }
+.bar nav { display: flex; align-items: center; gap: 26px; font-size: var(--s-small); }
+.bar nav a:not(.btn) { color: var(--muted); text-decoration: none; transition: color 180ms ease; }
+.bar nav a:not(.btn):hover { color: var(--ink); }
+.bar .btn { min-height: 34px; padding: 0 16px; font-size: var(--s-small); }
+@media (max-width: 820px) { .bar nav a:not(.btn) { display: none; } .mark em { display: none; } }
+
+/* hero */
+.hero { padding-block: clamp(36px, 6vw, 84px) 0; }
+.hero h1 { font-size: var(--s-hero); line-height: .86; letter-spacing: -0.065em; font-weight: 650; }
+.hero .tag { font-family: var(--serif); font-style: italic; font-size: clamp(34px, 4.4vw, 64px); line-height: 1.05; color: var(--gold); margin-top: 14px; }
+.hero .lede { color: var(--muted); max-width: 54ch; margin: 22px auto 0; font-size: clamp(17px, 1.4vw, 20px); }
+.hero .acts { margin-top: 30px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.hero .acts small { font-size: var(--s-small); color: var(--muted); }
+.win { margin-top: clamp(36px, 5vw, 64px); border-radius: 16px; overflow: hidden; background: #0d0d0c; box-shadow: 0 0 0 1px var(--line), 0 40px 120px -30px rgba(201,180,138,.22), 0 30px 80px rgba(0,0,0,.6); }
+.win .tb { height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: #121211; border-bottom: 1px solid #1d1c1a; }
+.win .tb i { width: 11px; height: 11px; border-radius: 50%; background: #2c2b28; }
+.win .tb span { flex: 1; text-align: center; font-size: 12px; color: #8b877e; margin-right: 50px; }
+.win img { width: 100%; }
+.platline { margin-top: 26px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; font-size: var(--s-small); color: var(--muted); }
+.platline b { color: var(--ink); font-weight: 500; }
+
+/* load moment: the name rises, the window settles in */
+@media (prefers-reduced-motion: no-preference) {
+  .hero h1, .hero .tag, .hero .lede, .hero .acts { animation: rise 900ms var(--ease-out) both; }
+  .hero .tag { animation-delay: 90ms; } .hero .lede { animation-delay: 170ms; } .hero .acts { animation-delay: 240ms; }
+  .hero .win { animation: settle 1300ms var(--ease-out) 260ms both; }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes settle { from { opacity: 0; transform: translateY(60px) scale(.97); } to { opacity: 1; transform: none; } }
+
+/* sections */
+section { scroll-margin-top: 64px; }
+.block { padding-block: clamp(80px, 10vw, 140px) 0; }
+.head h2 { font-size: var(--s-head); }
+.head p { font-size: var(--s-sub); line-height: 1.35; color: var(--muted); margin: 18px auto 0; max-width: 36ch; letter-spacing: -0.01em; text-wrap: balance; }
+.head p b { color: var(--ink); font-weight: 500; }
+.eyebrow { font: 500 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); margin-bottom: 18px; display: block; }
+
+/* highlights */
+.bento { margin-top: 40px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(260px, auto); gap: 18px; }
+.hl { background: var(--tile); border-radius: 26px; overflow: hidden; display: flex; flex-direction: column; text-decoration: none; position: relative; min-width: 0; box-shadow: inset 0 0 0 1px #1a1917; transition: transform 300ms var(--ease-out); }
+a.hl:hover { transform: scale(1.01); }
+.hl.tall { grid-row: span 2; }
+.hl.wide { grid-column: span 2; }
+.hl .tx { padding: 28px 28px 0; display: flex; flex-direction: column; gap: 8px; }
+.hl h3 { font-size: var(--s-sub); letter-spacing: -0.03em; line-height: 1.12; }
+.hl p { color: var(--muted); font-size: 16px; line-height: 1.45; max-width: 40ch; }
+.hl .md { margin-top: auto; padding: 22px 28px 28px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { height: 34px; padding: 0 14px; border-radius: 999px; background: var(--tile-2); display: inline-flex; align-items: center; font-size: 14px; color: var(--ink); }
+.chip.any { background: transparent; box-shadow: inset 0 0 0 1px var(--gold); color: var(--gold); }
+.notepic { margin: auto 22px 22px; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.55), 0 0 0 1px #24221e; }
+.stack { position: relative; margin: 26px 22px 22px; flex: 1; min-height: 220px; }
+.stack .notepic { position: absolute; left: 0; right: 0; margin: 0; }
+.stack .notepic:nth-child(1) { top: 0; transform: scale(.9); opacity: .35; }
+.stack .notepic:nth-child(2) { top: 34px; transform: scale(.95); opacity: .6; }
+.stack .notepic:nth-child(3) { top: 72px; }
+.mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.mini i { aspect-ratio: 4 / 5; border-radius: 6px; background: linear-gradient(160deg, #FFB066, #8A3E6E 62%, #2A1530); }
+.mini i:nth-child(2) { background: linear-gradient(160deg, #3b3a36, #161514); }
+.mini i:nth-child(3) { background: linear-gradient(160deg, #C9B48A, #4a3f2a); }
+.mini i:nth-child(4) { background: linear-gradient(160deg, #2EC4B6, #04202C); }
+.mini i:nth-child(5) { background: linear-gradient(160deg, #8B7CFF, #05060F); }
+.mini i:nth-child(6) { background: linear-gradient(160deg, #E9E5DC, #8a857b); }
+.tl { position: relative; height: 44px; border-radius: 10px; background: var(--tile-2); overflow: hidden; }
+.tl .wv { position: absolute; inset: 8px 10px; display: flex; align-items: center; gap: 3px; }
+.tl .wv i { flex: 1; background: #3a3732; border-radius: 2px; }
+.tl .sel { position: absolute; top: 0; bottom: 0; left: 34%; width: 26%; background: rgba(201,180,138,.16); border-left: 3px solid var(--gold); border-right: 3px solid var(--gold); }
+.tl + small { display: block; margin-top: 10px; font: 13px var(--mono); color: var(--muted); }
+.dots { display: flex; gap: 10px; }
+.dots i { width: 34px; height: 34px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+.fresh { font: 500 13px var(--mono); color: var(--muted); display: grid; gap: 8px; }
+.fresh span { display: flex; align-items: center; gap: 10px; }
+.fresh span::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); flex: none; }
+@media (max-width: 900px) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hl.tall { grid-row: auto; } }
+@media (max-width: 600px) { .bento { grid-template-columns: 1fr; } .hl.wide { grid-column: auto; } }
+
+/* try it: paste, pick, pluck (a working copy of the form) */
+.seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--tile); flex-wrap: wrap; justify-content: center; box-shadow: inset 0 0 0 1px #1a1917; }
+.seg button { min-height: 42px; padding: 0 18px; border-radius: 999px; border: 0; background: transparent; color: var(--muted); font: 500 var(--s-small) var(--sans); cursor: pointer; transition: background-color 240ms var(--ease-out), color 180ms ease, transform 140ms var(--ease-out); }
+.seg button:hover { color: var(--ink); }
+.seg button:active { transform: scale(.96); }
+.seg button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+.tabs { display: flex; justify-content: center; margin-top: 32px; }
+.try { margin: 32px auto 0; max-width: 880px; background: var(--tile); border-radius: 26px; padding: clamp(18px, 3vw, 34px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; box-shadow: inset 0 0 0 1px #1a1917; }
+@media (max-width: 520px) { .field .found { display: none; } .field { font-size: 13px; } }
+.lab { font: 500 11px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.field { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 8px 0 18px; border-radius: 14px; background: #0b0b0a; box-shadow: inset 0 0 0 1px var(--line); font: 15px var(--mono); }
+.field .u { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.field .found { flex: none; font: 500 12px var(--sans); color: var(--gold); padding: 6px 10px; border-radius: 999px; background: rgba(201,180,138,.12); white-space: nowrap; }
+.post { display: flex; gap: 16px; align-items: center; }
+.post .pic { width: 72px; height: 72px; border-radius: 12px; flex: none; background: linear-gradient(160deg, #FFB066, #8A3E6E 62%, #2A1530); position: relative; overflow: hidden; }
+.post .pic.multi::after { content: attr(data-n); position: absolute; right: 6px; top: 6px; font: 600 11px var(--sans); background: rgba(0,0,0,.6); color: #fff; padding: 2px 6px; border-radius: 6px; }
+.post b { display: block; font-size: 19px; font-weight: 500; letter-spacing: -0.02em; }
+.post small { color: var(--muted); font-size: var(--s-small); }
+.modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mode { text-align: left; padding: 12px 14px; border-radius: 12px; border: 0; background: var(--tile-2); color: var(--ink); font: 500 15px var(--sans); cursor: pointer; box-shadow: inset 0 0 0 1px transparent; transition: box-shadow 160ms ease, background-color 160ms ease; }
+.mode small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; margin-top: 2px; }
+.mode[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--gold); background: #1f1c16; }
+.go { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.go .btn { min-width: 180px; }
+.prog { flex: 1; min-width: 200px; }
+.prog .track { height: 6px; border-radius: 6px; background: var(--tile-2); overflow: hidden; }
+.prog .track i { display: block; height: 100%; width: 0; background: var(--gold); border-radius: 6px; }
+.prog small { display: block; margin-top: 8px; font: 13px var(--mono); color: var(--muted); min-height: 1.4em; }
+.prog small b { color: var(--ink); font-weight: 500; }
+@media (max-width: 640px) { .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* just a part */
+.cut { margin: 36px auto 0; max-width: 880px; background: var(--tile); border-radius: 26px; padding: clamp(18px, 3vw, 34px); box-shadow: inset 0 0 0 1px #1a1917; }
+.wave { position: relative; height: 120px; border-radius: 14px; background: #0b0b0a; overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); touch-action: none; }
+.wave canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wave .win2 { position: absolute; top: 0; bottom: 0; background: rgba(201,180,138,.10); pointer-events: none; }
+.wave .hd { position: absolute; top: 0; bottom: 0; width: 22px; margin-left: -11px; cursor: ew-resize; display: grid; place-items: center; }
+.wave .hd::before { content: ""; width: 3px; height: 100%; background: var(--gold); }
+.wave .hd::after { content: ""; position: absolute; width: 16px; height: 34px; border-radius: 6px; background: var(--gold); box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+.wave .hd:focus-visible { outline: none; }
+.wave .hd:focus-visible::after { box-shadow: 0 0 0 3px rgba(201,180,138,.45); }
+.cutrow { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 14px 26px; align-items: center; justify-content: space-between; }
+.times { display: flex; gap: 18px; font: 14px var(--mono); color: var(--muted); align-items: center; }
+.times b { color: var(--ink); font-weight: 500; font-size: 18px; margin-left: 6px; }
+.fname { margin-top: 16px; padding: 14px 16px; border-radius: 12px; background: #0b0b0a; box-shadow: inset 0 0 0 1px var(--line); font: 14px var(--mono); color: var(--muted); display: flex; gap: 10px; align-items: center; overflow: hidden; }
+.fname span { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fname svg { width: 16px; height: 16px; flex: none; color: var(--gold); }
+
+/* copied links */
+.copy { margin-top: 44px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+.steps { display: grid; gap: 26px; counter-reset: s; }
+.steps li { list-style: none; display: grid; grid-template-columns: 44px 1fr; gap: 16px; align-items: start; }
+.steps li::before { counter-increment: s; content: counter(s); width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font: 400 26px var(--serif); font-style: italic; color: var(--gold); box-shadow: inset 0 0 0 1px var(--line); }
+.steps b { display: block; font-size: var(--s-sub); font-weight: 500; letter-spacing: -0.02em; line-height: 1.2; }
+.steps p { color: var(--muted); margin-top: 4px; }
+.steps { padding: 0; margin: 0; }
+.shots { display: grid; gap: 18px; }
+.shots img { border-radius: 14px; box-shadow: 0 0 0 1px var(--line), 0 24px 60px rgba(0,0,0,.5); }
+.shots .n { max-width: 420px; justify-self: end; width: 100%; }
+@media (max-width: 860px) { .copy { grid-template-columns: 1fr; } .shots .n { justify-self: center; } }
+
+/* themes */
+.themebox { margin-top: 36px; }
+.themebox .win { margin-top: 0; transition: box-shadow 400ms ease; }
+.themebox .win img { transition: opacity 260ms ease; }
+.tcap { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: center; align-items: baseline; color: var(--muted); text-align: center; }
+.tcap b { color: var(--ink); font-weight: 500; }
+.tcap em { color: var(--gold); font-size: 20px; }
+
+/* get */
+.dl .icon { width: 108px; height: 108px; margin: 0 auto 26px; border-radius: 24px; }
+.plats { margin-top: 44px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; max-width: 980px; margin-left: auto; margin-right: auto; }
+.plat { background: var(--tile); border-radius: 26px; padding: 30px; display: flex; flex-direction: column; gap: 14px; box-shadow: inset 0 0 0 1px #1a1917; }
+.plat.mine { box-shadow: inset 0 0 0 1.5px var(--gold); }
+.plat .top { display: flex; align-items: center; gap: 12px; }
+.plat .top svg { width: 28px; height: 28px; }
+.plat h3 { font-size: 28px; letter-spacing: -0.035em; flex: 1; }
+.you { font: 500 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+.req { color: var(--muted); font-size: var(--s-small); }
+.plat .btn { align-self: flex-start; }
+.plat ol { margin: 6px 0 0; padding-left: 20px; color: var(--muted); display: grid; gap: 8px; font-size: 16px; }
+.plat ol b { color: var(--ink); font-weight: 500; }
+.after { margin: 26px auto 0; max-width: 60ch; text-align: center; color: var(--muted); font-size: var(--s-small); }
+@media (max-width: 760px) { .plats { grid-template-columns: 1fr; } }
+
+footer { margin-top: clamp(90px, 10vw, 140px); border-top: 1px solid #191816; }
+footer .frame { min-height: 84px; display: flex; flex-wrap: wrap; gap: 10px 26px; align-items: center; justify-content: space-between; padding-block: 18px; font-size: var(--s-small); color: var(--muted); }
+footer nav { display: flex; gap: 20px; }
+footer a { text-decoration: none; }
+footer a:hover { color: var(--ink); }
+footer em { color: var(--gold); font-size: 17px; }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="frame">
+    <a class="mark" href="#top"><b>pluck</b><em>by Matte Black Records</em></a>
+    <nav aria-label="Sections">
+      <a href="#try">How it works</a><a href="#part">Just a part</a><a href="#copy">Copied links</a><a href="#themes">Themes</a>
+      <a class="btn" href="#get" id="barBtn">Download</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero frame center" aria-labelledby="h1">
+    <h1 id="h1">Pluck</h1>
+    <p class="tag">Save anything you see.</p>
+    <p class="lede">A free downloader for Mac and Windows. Paste a link from Instagram, TikTok, YouTube, Pinterest or almost anywhere, and it lands on your computer, ready to edit.</p>
+    <div class="acts">
+      <a class="btn" id="heroBtn" href="#get"><span id="heroIco"></span><span id="heroLabel">Download Pluck</span></a>
+      <small id="heroSub">Free for Mac and Windows. It keeps itself up to date.</small>
+    </div>
+    <div class="win" role="img" aria-label="Pluck in its Matte Black theme, saving an Instagram Reel, with two copied links waiting">
+      <div class="tb"><i></i><i></i><i></i><span>Pluck</span></div>
+      <img src="c/matte.jpg" alt="" width="2400" height="1640" fetchpriority="high">
+    </div>
+    <p class="platline"><span>Works with <b>Instagram</b></span><b>TikTok</b><b>YouTube</b><b>Pinterest</b><b>X</b><b>Facebook</b><b>Spotify</b><b>SoundCloud</b><span>and <b>any web page</b></span></p>
+  </section>
+
+  <!-- highlights -->
+  <section class="block frame" aria-labelledby="hlh">
+    <div class="head center"><h2 id="hlh">Get the <em>highlights.</em></h2></div>
+    <div class="bento">
+      <a class="hl wide" href="#try">
+        <div class="tx"><h3>Any link. Really.</h3><p>Reels, posts, carousels, stories, TikToks, pins and boards, videos and songs. If a page has a photo or a video on it, Pluck finds it.</p></div>
+        <div class="md chips"><span class="chip">Instagram</span><span class="chip">TikTok</span><span class="chip">YouTube</span><span class="chip">Pinterest</span><span class="chip">X</span><span class="chip">Facebook</span><span class="chip">Spotify</span><span class="chip">SoundCloud</span><span class="chip">Vimeo</span><span class="chip">Reddit</span><span class="chip any">Any web page</span></div>
+      </a>
+      <a class="hl tall" href="#copy">
+        <div class="tx"><h3>Copy it. It waits.</h3><p>Copy a link anywhere, in your browser, WhatsApp or the Instagram app. A small note says it's in. Download them all when you're ready.</p></div>
+        <div class="stack" aria-hidden="true"><img class="notepic" src="c/note.png" alt="" width="1140" height="240"><img class="notepic" src="c/note.png" alt="" width="1140" height="240"><img class="notepic" src="c/note.png" alt="" width="1140" height="240"></div>
+      </a>
+      <a class="hl" href="#part">
+        <div class="tx"><h3>Just a part.</h3><p>Drag two handles and save only the bit you need, as video, MP3 or WAV.</p></div>
+        <div class="md"><div class="tl" aria-hidden="true"><div class="wv" id="miniwave"></div><div class="sel"></div></div><small>1:02 to 1:31 · 29s</small></div>
+      </a>
+      <a class="hl" href="#try">
+        <div class="tx"><h3>Every slide.</h3><p>Carousels and boards come in whole. Untick the ones you don't want.</p></div>
+        <div class="md"><div class="mini" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      </a>
+      <a class="hl" href="#themes">
+        <div class="tx"><h3>Six moods.</h3><p>A turntable, a deep sea tank, a UFO. Pick the one that fits your day.</p></div>
+        <div class="md"><div class="dots" aria-hidden="true"><i style="background:#000"></i><i style="background:#C6F432"></i><i style="background:#FF4FA3"></i><i style="background:#F4EFE6"></i><i style="background:#2EC4B6"></i><i style="background:#8B7CFF"></i></div></div>
+      </a>
+      <div class="hl wide">
+        <div class="tx"><h3>Keeps itself fresh.</h3><p>Sites change all the time. Pluck updates its download engines every day and installs new versions on its own, so links keep working.</p></div>
+        <div class="md fresh"><span>Ready to edit MP4, in the right colors</span><span>MP3, WAV, the original file or the cover art</span><span>Files go to Documents › Pluck, or wherever you choose</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- try it -->
+  <section id="try" class="block frame" aria-labelledby="tryh">
+    <div class="head center">
+      <span class="eyebrow">How it works</span>
+      <h2 id="tryh">Paste. Pick. <em>Pluck.</em></h2>
+      <p>Pluck sees what the link is and offers <b>the right formats</b> for it. Try a few.</p>
+    </div>
+    <div class="tabs"><div class="seg" role="tablist" aria-label="Example links" id="linkTabs"></div></div>
+    <div class="try" id="tryBox" role="tabpanel" aria-live="polite">
+      <div>
+        <div class="lab">Paste a link</div>
+        <div class="field"><span class="u" id="tUrl"></span><span class="found" id="tFound"></span></div>
+      </div>
+      <div class="post"><div class="pic" id="tPic"></div><div><b id="tTitle"></b><small id="tMeta"></small></div></div>
+      <div>
+        <div class="lab">Save as</div>
+        <div class="modes" id="tModes"></div>
+      </div>
+      <div class="go">
+        <button class="btn" type="button" id="tGo">Pluck it</button>
+        <div class="prog"><div class="track"><i id="tBar"></i></div><small id="tSay">Press the button to see it go.</small></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- just a part -->
+  <section id="part" class="block frame" aria-labelledby="parth">
+    <div class="head center">
+      <span class="eyebrow">Length</span>
+      <h2 id="parth">Just <em>a part.</em></h2>
+      <p>Need the drop, not the whole song? Drag the handles. Pluck <b>only fetches that part</b>, so long videos stay quick.</p>
+    </div>
+    <div class="cut">
+      <div class="wave" id="wave" aria-label="A 3 minute 24 second song. Drag the gold handles to choose the part to keep.">
+        <canvas id="waveCv"></canvas>
+        <div class="win2" id="waveWin"></div>
+        <div class="hd" id="hA" role="slider" tabindex="0" aria-label="Start"></div>
+        <div class="hd" id="hB" role="slider" tabindex="0" aria-label="End"></div>
+      </div>
+      <div class="cutrow">
+        <div class="times tnum"><span>From<b id="cFrom">1:02</b></span><span>To<b id="cTo">1:31</b></span><span id="cLen">29s long</span></div>
+        <div class="seg" role="group" aria-label="Format" id="cFmt"><button type="button" aria-selected="true" data-x="mp3">MP3</button><button type="button" aria-selected="false" data-x="mp4">Video</button><button type="button" aria-selected="false" data-x="wav">WAV</button></div>
+      </div>
+      <div class="fname"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9z"/><path d="M9.5 1.5v3h3"/></svg>Saves as <span id="cName">Late night drive (1m02s to 1m31s).mp3</span></div>
+    </div>
+  </section>
+
+  <!-- copied links -->
+  <section id="copy" class="block frame" aria-labelledby="copyh">
+    <div class="head center">
+      <span class="eyebrow">Copied links</span>
+      <h2 id="copyh">Copy now. <em>Save later.</em></h2>
+      <p>Scrolling on your phone app or in the browser? Just <b>copy the link</b>. Pluck keeps a list for you.</p>
+    </div>
+    <div class="copy">
+      <ol class="steps">
+        <li><div><b>Copy a link anywhere</b><p>Your browser, WhatsApp, the Instagram app. Pluck notices it, even with the window closed.</p></div></li>
+        <li><div><b>A small note says it's in</b><p>It slides into the corner for a few seconds, with the picture and the title, then gets out of your way.</p></div></li>
+        <li><div><b>Download when you're ready</b><p>Open Pluck and press Download all, or tap one to pick MP3, a quality or just a part. Nothing downloads until you say so.</p></div></li>
+      </ol>
+      <div class="shots">
+        <img class="n" src="c/note.png" alt="The note: Added to Pluck, 3 waiting, Golden hour on the rooftop, with a View button" width="1140" height="240">
+        <img src="c/copied.png" alt="The Copied list in Pluck: two links waiting, each with a Download button, and Download all at the top" width="1416" height="300">
+      </div>
+    </div>
+  </section>
+
+  <!-- themes -->
+  <section id="themes" class="block frame" aria-labelledby="themeh">
+    <div class="head center">
+      <span class="eyebrow">Themes</span>
+      <h2 id="themeh">Six <em>moods.</em></h2>
+      <p>Every theme has its own animation while you wait, its own words, and its own <b>Matte Black</b> credit.</p>
+    </div>
+    <div class="tabs"><div class="seg" role="tablist" aria-label="Themes" id="themeTabs"></div></div>
+    <div class="themebox">
+      <div class="win" id="themeWin"><div class="tb"><i></i><i></i><i></i><span>Pluck</span></div><img id="themeImg" src="c/matte.jpg" alt="Pluck in the Matte Black theme" width="2400" height="1640" loading="lazy"></div>
+      <p class="tcap" id="themeCap"></p>
+    </div>
+  </section>
+
+  <!-- get -->
+  <section id="get" class="block frame dl" aria-labelledby="gh">
+    <div class="head center">
+      <img class="icon" src="c/icon.png" alt="" width="256" height="256">
+      <h2 id="gh">Get <em>Pluck.</em></h2>
+      <p>Free, always. No account. It sets itself up in about a minute, then <b>updates itself</b> from then on.</p>
+    </div>
+    <div class="plats">
+      <div class="plat" id="plat-mac">
+        <div class="top"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.15-2.77.83-3.49.83-.72 0-1.83-.81-3.01-.79-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.59-.75 2.99-.75 1.4 0 1.79.75 3.01.72 1.24-.02 2.03-1.13 2.79-2.25.88-1.29 1.24-2.54 1.26-2.6-.03-.01-2.42-.93-2.45-3.7zM14.08 5.84c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.11 1.77-.97 2.82 1.02.08 2.07-.52 2.71-1.28z"/></svg><h3>Mac</h3><span class="you" id="you-mac" hidden>Your computer</span></div>
+        <p class="req">macOS 11 or later. One download for Apple chip and Intel.</p>
+        <a class="btn" href="https://github.com/chamatheyestudio/pluck/releases/latest/download/Pluck.dmg">Download for Mac</a>
+        <ol><li>Open the download and drag Pluck into <b>Applications</b>.</li><li>The first time, open <b>System Settings</b>, then <b>Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>.</li><li>Pick a theme and let Pluck set itself up for about a minute.</li></ol>
+      </div>
+      <div class="plat" id="plat-win">
+        <div class="top"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.1 10.4 4v7.1H3V5.1zm8.3-1.2L21 2.5v8.6h-9.7V3.9zM3 12.9h7.4V20L3 18.9v-6zm8.3 0H21v8.6l-9.7-1.4v-7.2z"/></svg><h3>Windows</h3><span class="you" id="you-win" hidden>Your computer</span></div>
+        <p class="req">Windows 10 or 11, 64 bit. No admin password needed.</p>
+        <a class="btn" href="https://github.com/chamatheyestudio/pluck/releases/latest/download/Pluck-Setup.exe">Download for Windows</a>
+        <ol><li>If your browser says the file isn't commonly downloaded, choose <b>Keep</b>.</li><li>If Windows says it protected your PC, click <b>More info</b>, then <b>Run anyway</b>.</li><li>Click <b>Next</b>, then <b>Finish</b>. Pick a theme and wait for "All set".</li></ol>
+      </div>
+    </div>
+    <p class="after">Those warnings show because Pluck isn't signed by Apple or Microsoft. It's safe. For Instagram stories and private posts, stay logged in to Instagram in your browser and pick that browser in Pluck's Settings.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="frame">
+    <span>Pluck, pressed by <em>Matte Black Records</em></span>
+    <nav aria-label="Footer"><a href="#try">How it works</a><a href="#themes">Themes</a><a href="#get">Download</a><a href="https://github.com/chamatheyestudio/pluck">GitHub</a></nav>
+    <span>Available in any color, as long as it's black.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- which computer ---------- */
+  var ua = navigator.userAgent || '', pf = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+  var isMac = /Mac/i.test(pf) && !/iPhone|iPad/i.test(ua), isWin = /Win/i.test(pf);
+  var REL = 'https://github.com/chamatheyestudio/pluck/releases/latest/download/';
+  if (isMac || isWin) {
+    var plat = isMac ? 'mac' : 'win';
+    $('#plat-' + plat).classList.add('mine'); $('#you-' + plat).hidden = false;
+    $('#heroBtn').href = REL + (isMac ? 'Pluck.dmg' : 'Pluck-Setup.exe');
+    $('#heroIco').innerHTML = $('#plat-' + plat + ' svg').outerHTML;
+    $('#heroLabel').textContent = 'Download for ' + (isMac ? 'Mac' : 'Windows');
+    $('#heroSub').innerHTML = 'Free. Also for <a href="#get">' + (isMac ? 'Windows' : 'Mac') + '</a>.';
+  }
+
+  /* ---------- mini waveform in the highlights ---------- */
+  var mw = $('#miniwave'), seed = 7;
+  function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+  for (var i = 0; i < 46; i++) { var b = document.createElement('i'); b.style.height = (22 + Math.round(rnd() * 78)) + '%'; mw.appendChild(b); }
+
+  /* ---------- paste, pick, pluck ---------- */
+  var LINKS = [
+    { tab: 'Instagram Reel', url: 'https://www.instagram.com/reel/C9pLuck/', found: 'Instagram Reel', title: 'Golden hour on the rooftop', meta: 'pluck · 0:27 · 1080p', modes: ['video', 'split', 'mp3', 'wav', 'orig', 'cover'], say: ['Getting the video', 'Making it ready to edit'], out: 'Golden hour on the rooftop.mp4' },
+    { tab: 'Carousel', url: 'https://www.instagram.com/p/C8ShoTs/', found: 'Instagram post', title: 'Three ways to plate a fish', meta: '7 photos and 2 videos', n: 9, modes: ['all', 'photos', 'videos', 'mp3'], say: ['Getting 9 slides', 'Putting them in one folder'], out: 'Three ways to plate a fish (9 files)' },
+    { tab: 'TikTok', url: 'https://www.tiktok.com/@karama.eats/video/7301', found: 'TikTok video', title: 'Street food in Karama at midnight', meta: 'karama.eats · 0:58', modes: ['video', 'split', 'mp3', 'wav', 'orig', 'cover'], say: ['Getting the video', 'Making it ready to edit'], out: 'Street food in Karama at midnight.mp4' },
+    { tab: 'YouTube', url: 'https://www.youtube.com/watch?v=pLuCk', found: 'YouTube video', title: 'Rooftop sessions, live from Dubai', meta: '24:13 · up to 4K', modes: ['video', 'split', 'mp3', 'wav', 'orig', 'cover'], say: ['Getting the video', 'Adding the sound'], out: 'Rooftop sessions, live from Dubai.mp4' },
+    { tab: 'Pinterest board', url: 'https://www.pinterest.com/pluck/black-kitchens/', found: 'Pinterest board', title: 'Black kitchens', meta: '48 pins', n: 48, modes: ['all', 'photos', 'videos'], say: ['Getting 48 pins', 'Putting them in one folder'], out: 'Black kitchens (48 files)' },
+    { tab: 'Spotify', url: 'https://open.spotify.com/track/pLuCk', found: 'Spotify track', title: 'Late night drive', meta: 'Track · 3:24', modes: ['mp3', 'wav'], say: ['Finding the song', 'Making the MP3'], out: 'Late night drive.mp3' }
+  ];
+  var MODES = {
+    video: ['Video', 'MP4, ready to edit'], split: ['Video + Audio', 'Two separate files'], mp3: ['MP3', 'Audio only'], wav: ['WAV', 'Studio quality audio'],
+    orig: ['Original', 'Untouched source'], cover: ['Cover', 'Thumbnail as JPG'], all: ['Everything', 'Photos and videos'], photos: ['Photos', 'Just the pictures'], videos: ['Videos', 'Just the clips']
+  };
+  var cur = 0, mode = null, run = 0;
+  var tabs = $('#linkTabs');
+  LINKS.forEach(function (l, i) {
+    var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.textContent = l.tab;
+    b.addEventListener('click', function () { show(i); }); tabs.appendChild(b);
+  });
+  function ext(m) { return m === 'mp3' ? '.mp3' : m === 'wav' ? '.wav' : m === 'cover' ? '.jpg' : m === 'orig' ? '.webm' : '.mp4'; }
+  function outName() {
+    var l = LINKS[cur];
+    if (l.n) return mode === 'mp3' ? l.title + ' (audio).mp3' : l.out;
+    return l.out.replace(/\.[a-z0-9]+$/, '') + (mode === 'split' ? ' (video).mp4 and .wav' : ext(mode));
+  }
+  function show(i) {
+    cur = i; run++; var l = LINKS[i];
+    [].forEach.call(tabs.children, function (b, k) { b.setAttribute('aria-selected', String(k === i)); });
+    $('#tUrl').textContent = l.url; $('#tFound').textContent = '✓ ' + l.found;
+    $('#tTitle').textContent = l.title; $('#tMeta').textContent = l.found + ' · ' + l.meta;
+    var pic = $('#tPic'); pic.classList.toggle('multi', !!l.n); pic.setAttribute('data-n', l.n ? '1 / ' + l.n : '');
+    pic.style.background = ['linear-gradient(160deg,#FFB066,#8A3E6E 62%,#2A1530)', 'linear-gradient(160deg,#E9E5DC,#8a857b)', 'linear-gradient(160deg,#FF4FA3,#1A0B2E)', 'linear-gradient(160deg,#C9B48A,#2b2416)', 'linear-gradient(160deg,#3b3a36,#0d0d0c)', 'linear-gradient(160deg,#2EC4B6,#04202C)'][i];
+    mode = l.modes[0];
+    var box = $('#tModes'); box.innerHTML = '';
+    l.modes.forEach(function (m) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'mode'; b.setAttribute('aria-pressed', String(m === mode));
+      b.innerHTML = MODES[m][0] + '<small>' + MODES[m][1] + '</small>';
+      b.addEventListener('click', function () { mode = m; run++; [].forEach.call(box.children, function (x) { x.setAttribute('aria-pressed', String(x === b)); }); reset(); });
+      box.appendChild(b);
+    });
+    reset();
+  }
+  function reset() { $('#tBar').style.width = '0'; $('#tSay').textContent = 'Press the button to see it go.'; $('#tGo').textContent = 'Pluck it'; }
+  $('#tGo').addEventListener('click', function () {
+    var me = ++run, l = LINKS[cur], t0 = performance.now(), dur = reduce ? 10 : 2600;
+    $('#tGo').textContent = 'Plucking';
+    (function tick(now) {
+      if (me !== run) return;
+      var p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 2.2);
+      $('#tBar').style.width = (e * 100).toFixed(1) + '%';
+      if (p < 1) {
+        var s = l.say[p < .62 ? 0 : 1];
+        $('#tSay').innerHTML = s + ' · <span class="tnum">' + Math.round(e * 100) + '%</span>';
+        requestAnimationFrame(tick);
+      } else {
+        $('#tSay').innerHTML = 'Saved to Documents › Pluck · <b></b>'; $('#tSay').querySelector('b').textContent = outName();
+        $('#tGo').textContent = 'Pluck another';
+      }
+    })(t0);
+  });
+  show(0);
+
+  /* ---------- just a part ---------- */
+  var DUR = 204, a = 62, z = 91, fmt = 'mp3';
+  var wave = $('#wave'), cv = $('#waveCv'), ctx = cv.getContext('2d'), bars = [];
+  seed = 21; for (var k = 0; k < 160; k++) { var env = .35 + .65 * Math.sin(Math.PI * (k / 160)) * (k > 60 && k < 100 ? 1.15 : 1); bars.push(Math.min(1, env * (.35 + .65 * rnd()))); }
+  function t(x) { x = Math.round(x); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); }
+  function lab(x) { x = Math.round(x); return Math.floor(x / 60) + 'm' + String(x % 60).padStart(2, '0') + 's'; }
+  function draw() {
+    var r = wave.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    cv.width = r.width * dpr; cv.height = r.height * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var n = bars.length, w = r.width / n, mid = r.height / 2;
+    for (var i = 0; i < n; i++) {
+      var x = i * w, sec = (i + .5) / n * DUR, on = sec >= a && sec <= z, h = bars[i] * (r.height * .78);
+      ctx.fillStyle = on ? '#C9B48A' : '#34312c';
+      ctx.fillRect(x + w * .18, mid - h / 2, Math.max(1, w * .64), h);
+    }
+    var L = a / DUR * 100, R = z / DUR * 100;
+    $('#waveWin').style.left = L + '%'; $('#waveWin').style.width = (R - L) + '%';
+    $('#hA').style.left = L + '%'; $('#hB').style.left = R + '%';
+    $('#hA').setAttribute('aria-valuetext', t(a)); $('#hB').setAttribute('aria-valuetext', t(z));
+    $('#cFrom').textContent = t(a); $('#cTo').textContent = t(z); $('#cLen').textContent = Math.round(z - a) + 's long';
+    $('#cName').textContent = 'Late night drive (' + lab(a) + ' to ' + lab(z) + ').' + fmt;
+  }
+  function drag(h) {
+    function move(e) {
+      var r = wave.getBoundingClientRect(), x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * DUR;
+      if (h === 'a') a = Math.min(x, z - 3); else z = Math.max(x, a + 3);
+      draw();
+    }
+    return function (e) {
+      e.preventDefault(); move(e);
+      function up() { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); }
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+    };
+  }
+  $('#hA').addEventListener('pointerdown', drag('a')); $('#hB').addEventListener('pointerdown', drag('b'));
+  wave.addEventListener('pointerdown', function (e) {
+    if (e.target.classList.contains('hd')) return;
+    var r = wave.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * DUR;
+    drag(Math.abs(x - a) < Math.abs(x - z) ? 'a' : 'b')(e);
+  });
+  [['#hA', 'a'], ['#hB', 'b']].forEach(function (p) {
+    $(p[0]).addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (!d) return;
+      e.preventDefault(); d *= e.shiftKey ? 10 : 1;
+      if (p[1] === 'a') a = Math.max(0, Math.min(a + d, z - 3)); else z = Math.min(DUR, Math.max(z + d, a + 3));
+      draw();
+    });
+  });
+  [].forEach.call(document.querySelectorAll('#cFmt button'), function (b) {
+    b.addEventListener('click', function () { fmt = b.dataset.x; [].forEach.call(b.parentNode.children, function (x) { x.setAttribute('aria-selected', String(x === b)); }); draw(); });
+  });
+  window.addEventListener('resize', draw); draw();
+
+  /* ---------- themes ---------- */
+  var TH = [
+    ['matte', 'Matte Black', 'The flagship. A hi fi turntable, VU meters and soft gold details.', 'Pressed by Matte Black Records'],
+    ['nocturne', 'Nocturne', 'Sleek dark mode. A glowing ring fills while a comet orbits.', 'Engineered after dark by Matte Black'],
+    ['arcade', 'Arcade', 'Retro pixel game. A critter runs the level and grabs your file.', 'High score: Matte Black, 999999'],
+    ['gazette', 'Gazette', 'Old newspaper. A printing press inks your file, then SAVED is stamped.', 'Editor in chief: Matte Black'],
+    ['abyss', 'Abyss', 'Deep sea. The tank fills as it downloads, then a treasure chest opens.', 'Captain Matte Black at the helm'],
+    ['abduction', 'Abduction', 'Outer space. A UFO beams your file down to your computer.', 'Mission commander: Matte Black']
+  ];
+  var tt = $('#themeTabs'), img = $('#themeImg');
+  TH.forEach(function (th, i) {
+    var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.textContent = th[1];
+    b.addEventListener('click', function () { pick(i); }); tt.appendChild(b);
+    if (i) { var pre = new Image(); pre.src = 'c/' + th[0] + '.jpg'; }
+  });
+  function pick(i) {
+    var th = TH[i];
+    [].forEach.call(tt.children, function (b, k) { b.setAttribute('aria-selected', String(k === i)); });
+    img.style.opacity = reduce ? 1 : .2;
+    setTimeout(function () { img.src = 'c/' + th[0] + '.jpg'; img.alt = 'Pluck in the ' + th[1] + ' theme'; img.style.opacity = 1; }, reduce ? 0 : 160);
+    $('#themeCap').innerHTML = '<b></b><span></span><em></em>';
+    $('#themeCap b').textContent = th[1]; $('#themeCap span').textContent = th[2]; $('#themeCap em').textContent = th[3];
+  }
+  pick(0);
+})();
+</script>
+</body>
+</html>
