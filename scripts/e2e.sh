@@ -64,6 +64,14 @@ for c in long.mp4:video long.mp4:mp3 long2.mp4:video long2.mp4:wav vpage.html:vi
   py "import sys; d=float(sys.argv[1] or 0); sys.exit(0 if 2.5 <= d <= 3.6 else 1)" "$d" || { echo "::error::part $m is $d seconds, expected about 3"; exit 1; }
 done
 
+echo "Connect Instagram: keep a login, then forget it"
+r=$(curl -s "${H[@]}" -d '{"site":"instagram","cookies":[{"name":"sessionid","value":"test","domain":".instagram.com","path":"/","secure":true,"expires":1900000000}]}' "$API/api/signin-save")
+echo "$r" | grep -q '"instagram"' || { echo "::error::signin-save gave: $r"; exit 1; }
+state | py 'import json,sys; s=json.load(sys.stdin).get("signins",{}); sys.exit(0 if "instagram" in s else 1)' || { echo "::error::state doesn't show Instagram connected"; exit 1; }
+curl -s "${H[@]}" -d '{"site":"instagram"}' "$API/api/signout" > /dev/null
+state | py 'import json,sys; s=json.load(sys.stdin).get("signins",{}); sys.exit(0 if "instagram" not in s else 1)' || { echo "::error::Instagram still connected after Disconnect"; exit 1; }
+echo "  saved and forgotten"
+
 echo "Any web page: photos on a plain page"
 p=$(curl -sf "${H[@]}" -d '{"url":"Look at this http://127.0.0.1:8765/page.html"}' "$API/api/probe" | py 'import json,sys; d=json.load(sys.stdin); print(d["engine"], d["kind"], len(d["items"]), d["title"])')
 echo "$p"

@@ -299,8 +299,55 @@ type Info = {
 };
 const probeCache = new Map<string, Info>();
 
+// ---------------------------------------------------------------- Connect Instagram
+// The Pluck window (shell 4) lets you log in to Instagram inside Pluck. It hands the login cookies to
+// /api/signin-save, they're kept in signins/instagram.txt, and Instagram links use them before anything else.
+const SIGNIN_SITES = ["instagram"];
+const signinPath = (site: string, ext = "txt") => join(ROOT, "signins", `${site}.${ext}`);
+function signedIn(site: string): boolean { try { return Deno.statSync(signinPath(site)).isFile; } catch { return false; } }
+function signinInfo(): Record<string, { user: string; at: number }> {
+  const o: Record<string, { user: string; at: number }> = {};
+  for (const site of SIGNIN_SITES) {
+    if (!signedIn(site)) continue;
+    try { o[site] = JSON.parse(Deno.readTextFileSync(signinPath(site, "json"))); } catch { o[site] = { user: "", at: 0 }; }
+  }
+  return o;
+}
+const loginArgs = (platform: string): string[][] => platform === "instagram" && signedIn("instagram") ? [["--cookies", signinPath("instagram")]] : [];
+async function saveSignin(site: string, cookies: any[]) {
+  if (!SIGNIN_SITES.includes(site) || !Array.isArray(cookies)) throw new Friendly("Couldn't save the sign in. Try connecting again.");
+  const lines = ["# Netscape HTTP Cookie File", "# Saved by Pluck when you connected " + site + "."];
+  let user = "", id = "";
+  for (const c of cookies) {
+    const name = String(c.name ?? ""), value = String(c.value ?? "");
+    if (!name || /[\t\r\n]/.test(name + value)) continue;
+    let domain = String(c.domain || ".instagram.com");
+    if (!domain.startsWith(".") && !/^\d/.test(domain)) domain = "." + domain;
+    lines.push([domain, "TRUE", String(c.path || "/"), c.secure === false ? "FALSE" : "TRUE", String(Math.max(0, Math.floor(Number(c.expires) || 0)) || Math.floor(Date.now() / 1000) + 31536000), name, value].join("\t"));
+    if (name === "ds_user_id") id = value;
+  }
+  if (!cookies.some((c) => c?.name === "sessionid" && c?.value)) throw new Friendly("That didn't finish logging in. Try connecting again.");
+  await Deno.mkdir(join(ROOT, "signins"), { recursive: true });
+  await Deno.writeTextFile(signinPath(site), lines.join("\n") + "\n", { mode: 0o600 });
+  // Your username, so Settings can say who's connected. Best effort.
+  if (id) {
+    try {
+      const jar = cookies.map((c) => `${c.name}=${c.value}`).join("; ");
+      const r = await fetch(`https://i.instagram.com/api/v1/users/${id}/info/`, { headers: { "User-Agent": "Instagram 309.0.0.40.113 Android (31/12; 420dpi; 1080x2400; samsung; SM-G991B; o1s; exynos2100; en_US; 541635890)", "X-IG-App-ID": "936619743392459", Cookie: jar }, signal: AbortSignal.timeout(8000) });
+      if (r.ok) user = String((await r.json())?.user?.username ?? ""); else await r.body?.cancel();
+    } catch { /* fine */ }
+  }
+  await Deno.writeTextFile(signinPath(site, "json"), JSON.stringify({ user, at: Date.now() }));
+  for (const [k, v] of probeCache) if (v.platform.id === site) probeCache.delete(k);
+  log("signed in", site, user || "(no username)");
+}
+async function signout(site: string) {
+  for (const ext of ["txt", "json"]) { try { await Deno.remove(signinPath(site, ext)); } catch { /* gone */ } }
+  for (const [k, v] of probeCache) if (v.platform.id === site) probeCache.delete(k);
+}
+
 function ytAttempts(platform: string): string[][] {
-  const a: string[][] = [[]];
+  const a: string[][] = [...loginArgs(platform), []];
   if (platform === "youtube") {
     a.push(["--extractor-args", "youtube:player_client=default,visionos,web_embedded,mweb"]);
     a.push(["--extractor-args", "youtube:player_client=visionos,web_embedded"]);
@@ -310,6 +357,7 @@ function ytAttempts(platform: string): string[][] {
 }
 function gdAttempts(platform: string): string[][] {
   const ck = cookieBrowsers().map((b) => ["--cookies-from-browser", b]);
+  if (platform === "instagram" && signedIn("instagram")) return [...loginArgs(platform), [], ...ck];
   return platform === "instagram" && ck.length ? [...ck, []] : [[], ...ck];
 }
 function ytCommon(): string[] {
@@ -345,7 +393,7 @@ async function probeYt(url: string, pf: Platform): Promise<Info> {
 // Public Instagram posts, Reels and carousels without signing in, the way the download websites do it:
 // yt-dlp reads Instagram's logged out view, which lists every slide (videos, and photos at full size).
 async function probeInstaPublic(url: string, pf: Platform): Promise<Info> {
-  const r = await run(ytdlp(), [...ytCommon(), "-J", "--ignore-no-formats-error", "--", url], { capture: true, timeoutMs: 45000 });
+  const r = await run(ytdlp(), [...ytCommon(), ...loginArgs("instagram").flat(), "-J", "--ignore-no-formats-error", "--", url], { capture: true, timeoutMs: 45000 });
   if (r.code !== 0 || !r.out.trim().startsWith("{")) throw new Error(r.err || "Instagram didn't answer");
   const d = JSON.parse(r.out);
   const entries: any[] = d._type === "playlist" ? (d.entries ?? []).filter(Boolean) : [d];
@@ -568,6 +616,11 @@ async function probe(url: string): Promise<Info> {
     try { return await probePage(url, pf); }
     catch (e) { log("probe", "page", url, String(e).slice(0, 400)); }
   }
+  if (pf.id === "instagram" && SHELL >= 4 && /private|login|log in|sign in|authenticat|cookies|checkpoint|401|not a bot|rate.?limit/i.test(firstErr)) {
+    throw new Friendly(signedIn("instagram")
+      ? "Instagram wants you to log in again. Open Settings, disconnect Instagram and connect it again."
+      : "This one needs you logged in to Instagram. Open Settings and press Connect Instagram.");
+  }
   throw new Friendly(friendly(firstErr));
 }
 
@@ -655,10 +708,10 @@ async function fetchDirect(j: Job, src: string, dir: string, n: number): Promise
     src = "ytdl:" + u;
   }
   if (src.startsWith("ytpl:")) {
-    const r = await run(ytdlp(), [...ytCommon(), "--playlist-items", src.slice(5), "-f", "bv*+ba/b", "--merge-output-format", "mp4", "-o", `${name}.%(ext)s`, "--", j.info.url], { job: j });
+    const r = await run(ytdlp(), [...ytCommon(), ...loginArgs(j.info.platform.id).flat(), "--playlist-items", src.slice(5), "-f", "bv*+ba/b", "--merge-output-format", "mp4", "-o", `${name}.%(ext)s`, "--", j.info.url], { job: j });
     return r.code === 0 ? "" : (r.err || r.tail.join("\n"));
   }
-  const r = await run(ytdlp(), [...ytCommon(), "--no-playlist", "--referer", j.url, "-f", "bv*+ba/b", "--merge-output-format", "mp4", "-o", `${name}.%(ext)s`, "--", src.slice(5)], { job: j });
+  const r = await run(ytdlp(), [...ytCommon(), ...loginArgs(j.info.platform.id).flat(), "--no-playlist", "--referer", j.url, "-f", "bv*+ba/b", "--merge-output-format", "mp4", "-o", `${name}.%(ext)s`, "--", src.slice(5)], { job: j });
   return r.code === 0 ? "" : (r.err || r.tail.join("\n"));
 }
 const kindOfUrl = (u: string) => { const e = ext(u.split(/[?#]/)[0]); return VIDEO_EXT.has(e) ? "video" : IMAGE_EXT.has(e) ? "photo" : "other"; };
@@ -1728,7 +1781,7 @@ const enc = new TextEncoder();
 
 const pubCopied = (c: Copied) => ({ url: c.url, site: c.site, title: c.title ?? "", thumb: c.thumb ?? "", err: c.err ?? "", busy: !!c.busy });
 function snapshot() {
-  return { copied: copied.map(pubCopied), jobs: [...jobs].sort((a, b) => b.created - a.created).slice(0, 40).map(publicJob), update: updateState, setup, app: appUpd, restarting };
+  return { signins: signinInfo(), copied: copied.map(pubCopied), jobs: [...jobs].sort((a, b) => b.created - a.created).slice(0, 40).map(publicJob), update: updateState, setup, app: appUpd, restarting };
 }
 function broadcast() {
   if (bTimer) return;
@@ -1881,6 +1934,16 @@ async function handle(req: Request): Promise<Response> {
         else if (body.download) { const c = copied.find((x) => x.url === String(body.download)); if (c) downloadCopied(c); }
         broadcast();
         return json({ links: copied.map(pubCopied) });
+      }
+      case "/api/signin-save": {
+        await saveSignin(String(body.site ?? ""), body.cookies);
+        broadcast();
+        return json({ ok: true, signins: signinInfo() });
+      }
+      case "/api/signout": {
+        await signout(String(body.site ?? ""));
+        broadcast();
+        return json({ ok: true, signins: signinInfo() });
       }
       case "/api/settings": {
         const allowed = ["theme", "outDir", "askEachTime", "ownFolders", "openAtLogin", "music", "sfx", "browser", "lastVersion", "linkPopup"] as const;

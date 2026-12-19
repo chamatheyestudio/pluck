@@ -167,6 +167,15 @@ footer .fl{overflow:hidden;text-overflow:ellipsis}
 .chipbtns button{height:34px;padding:0 13px;border-radius:var(--pill-radius);border:var(--pill-border);background:transparent;color:var(--muted);cursor:pointer;font-size:13px}
 .chipbtns button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 .note{font-size:12px;line-height:1.5;color:var(--muted);margin:6px 0 0}
+.igrow{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:var(--btn-radius);border:var(--btn-border);background:var(--field-bg)}
+.igrow .igi{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;background:var(--line)}
+.igrow .igi svg{width:18px;height:18px;stroke:var(--fg);fill:none;stroke-width:1.8}
+.igrow .igt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.igrow .igt b{font-weight:500;font-size:14px}
+.igrow .igt b.on{color:var(--accent)}
+.igrow .igt small{font-size:12px;line-height:1.45;color:var(--muted)}
+.msg.err .btn{margin-top:12px;display:flex;width:max-content;align-items:center;gap:7px}
+.msg.err .btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
 .pathrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .pathrow .pth{flex:1;min-width:0;font:400 13px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #onboard{position:fixed;inset:0;z-index:30;background:radial-gradient(90% 60% at 50% 0%,#141414 0%,#060606 70%);color:#EEE;display:none;flex-direction:column;align-items:center;padding:34px 28px 22px;font-family:'Geist',system-ui,sans-serif;overflow:auto}
@@ -1231,7 +1240,7 @@ function selectedItems() {
 function renderPreview(T) {
   const el = $("#preview");
   if (S.probing) { el.innerHTML = `<div class="skel"></div>`; return; }
-  if (S.probeErr) { el.innerHTML = `<p class="msg err">${esc(S.probeErr)}</p>`; return; }
+  if (S.probeErr) { el.innerHTML = `<p class="msg err">${esc(S.probeErr)}${canConnect() && /Connect Instagram|connect it again/.test(S.probeErr) ? `<button class="btn sm" type="button" data-ig="in">${IG_ICON}Connect Instagram</button>` : ""}</p>`; return; }
   const P = S.probe;
   if (!P) {
     el.innerHTML = `<p class="empty">${T.upper ? "PASTE ANY LINK. REELS, POSTS, CAROUSELS, STORIES, TIKTOKS, PINS, YOUTUBE, X, SPOTIFY OR ANY WEB PAGE." : "Paste a link from <b>Instagram</b>, <b>TikTok</b>, <b>YouTube</b>, <b>Pinterest</b>, <b>X</b>, <b>Facebook</b>, <b>Spotify</b> and more, or any web page. Reels, posts, pins, boards, carousels and stories all work."}</p>`;
@@ -1349,6 +1358,28 @@ function renderQueue(T) {
 }
 
 // ============================================================ settings drawer
+// ---- Connect Instagram (the Pluck window opens Instagram's own login page)
+const canConnect = () => !!(window.__pluckNative && window.__pluckNative.signIn && window.__pluckNative.signIn.includes("instagram"));
+const IG_ICON = `<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/></svg>`;
+function igSection() {
+  if (!canConnect()) return "";
+  const ig = (S.signins || {}).instagram;
+  return `<section><h3>Instagram</h3><div class="igrow"><span class="igi">${IG_ICON}</span><div class="igt">${ig
+    ? `<b class="on">Connected${ig.user ? ` as @${esc(ig.user)}` : ""}</b><small>Stories, highlights and posts from private accounts you follow save straight away.</small>`
+    : `<b>Not connected</b><small>Log in to Instagram once, inside Pluck, to save stories, highlights and private posts you follow. Your password goes only to Instagram.</small>`}</div>
+    <button class="btn sm" type="button" data-ig="${ig ? "out" : "in"}">${ig ? "Disconnect" : "Connect Instagram"}</button></div>
+    <p class="note">Public posts, Reels and carousels work without connecting.</p></section>`;
+}
+function connectIG() {
+  if (!canConnect()) return;
+  try { window.ipc.postMessage("signin:instagram"); } catch (e) { return; }
+  toast("Log in to Instagram in the window that opened");
+}
+window.pluckSignedIn = (site) => {
+  if (site) { Sound.sfx("done"); toast("Instagram connected"); if (S.url && S.probeErr) setUrl(S.url, true); }
+  else toast("Couldn't finish connecting. Try again.");
+};
+
 function renderSettings() {
   const s = S.settings;
   const sw = (key, title, sub) => `<button type="button" class="sw" role="switch" data-k="${key}" aria-checked="${!!s[key]}"><span class="st"><b>${title}</b><small>${sub}</small></span><span class="tg"></span></button>`;
@@ -1366,8 +1397,9 @@ function renderSettings() {
     <section><h3>Startup</h3>${sw("openAtLogin", "Open Pluck when my computer starts", S.shell >= 3 ? "It starts quietly in the background, ready for copied links" : "Ready the moment you need it")}</section>
     <section><h3>Sound</h3>${sw("music", "Music", "Each theme has its own soundtrack")}${sw("sfx", "Sound effects", "Clicks, progress ticks and the done sound")}
       <p class="note">Pluck plays at half of your system volume and goes quiet whenever its window isn't in front.</p></section>
-    <section><h3>Stories and private posts</h3>
-      <p class="note" style="margin:0 0 10px">Stories, highlights and posts from private accounts you follow need you signed in. Pluck borrows the sign in from your browser only when a link needs it. Nothing is saved or shared.${S.os === "darwin" ? " The first time, your Mac may ask for your password so Pluck can read the browser's sign in. Choose Always Allow." : ""}${S.os === "windows" ? " On Windows, Firefox works best for this." : ""}</p>
+    ${igSection()}
+    <section><h3>${canConnect() ? "Other sites that need a sign in" : "Stories and private posts"}</h3>
+      <p class="note" style="margin:0 0 10px">${canConnect() ? "For other sites, Pluck can borrow the sign in from your browser when a link needs it." : "Stories, highlights and posts from private accounts you follow need you signed in. Pluck borrows the sign in from your browser only when a link needs it."} Nothing is saved or shared.${S.os === "darwin" ? " The first time, your Mac may ask for your password so Pluck can read the browser's sign in. Choose Always Allow." : ""}${S.os === "windows" ? " On Windows, Firefox works best for this." : ""}</p>
       <div class="chipbtns">${browsers.map((b) => `<button type="button" data-b="${b}" aria-pressed="${(s.browser || "auto") === b}">${bName[b] || b}</button>`).join("")}</div></section>
     <section><h3>Updates</h3>
       ${appUpdateRow()}
@@ -1591,7 +1623,7 @@ function onSnapshot(d) {
     }
   }
   S.prev = new Map(d.jobs.map((j) => [j.id, { status: j.status, item: j.item, pct: j.pct }]));
-  S.jobs = d.jobs; if (d.copied) S.copied = d.copied; if (d.update) S.update = d.update; if (d.setup) S.setup = d.setup; if (d.app) S.app = d.app;
+  S.jobs = d.jobs; if (d.copied) S.copied = d.copied; if (d.signins) S.signins = d.signins; if (d.update) S.update = d.update; if (d.setup) S.setup = d.setup; if (d.app) S.app = d.app;
   render(); renderSetup(); renderUpd(); renderObSetup();
   if ($("#settings").classList.contains("on")) renderSettings();
 }
@@ -1613,6 +1645,8 @@ document.addEventListener("click", async (e) => {
   if (b.classList.contains("tile") || b.classList.contains("trk")) { const i = Number(b.dataset.i); S.sel.has(i) ? S.sel.delete(i) : S.sel.add(i); Sound.sfx("tap"); render(); return; }
   if (b.id === "btnSelAll") { const all = S.sel.size === S.probe.items.length; S.sel = new Set(all ? [] : S.probe.items.map((i) => i.i)); Sound.sfx("tap"); render(); return; }
   if (b.closest("#dots")) { applyTheme(b.dataset.t, true); Sound.sfx("tap"); return; }
+  if (b.dataset.ig === "in") { Sound.sfx("tap"); connectIG(); return; }
+  if (b.dataset.ig === "out") { Sound.sfx("tap"); api.post("/api/signout", { site: "instagram" }).then(() => toast("Instagram disconnected")).catch(() => {}); return; }
   if (b.dataset.cdl) { Sound.sfx("start"); api.post("/api/copied", { download: b.dataset.cdl }).catch((er) => toast(er.message)); return; }
   if (b.dataset.crm) { Sound.sfx("tap"); api.post("/api/copied", { remove: b.dataset.crm }).catch(() => {}); return; }
   if (b.id === "btnDlAll") { Sound.sfx("start"); api.post("/api/copied", { download: "all" }).catch((er) => toast(er.message)); return; }
@@ -1705,7 +1739,7 @@ setInterval(() => { if (S.jobs.some((j) => j.endedAt && Date.now() - j.endedAt <
   $("#dots").innerHTML = ORDER.map((id) => `<button type="button" data-t="${id}" aria-label="${THEMES[id].name} theme" title="${THEMES[id].name}"><span style="background:${THEMES[id].dot}"></span></button>`).join("");
   try {
     const st = await api.get("/api/state");
-    S.settings = st.settings; S.os = st.os; S.version = st.version; S.shell = st.shell || 0; S.browsers = st.browsers || []; S.jobs = st.jobs || []; S.copied = st.copied || []; S.update = st.update || {};
+    S.settings = st.settings; S.os = st.os; S.version = st.version; S.shell = st.shell || 0; S.signins = st.signins || {}; S.browsers = st.browsers || []; S.jobs = st.jobs || []; S.copied = st.copied || []; S.update = st.update || {};
     S.setup = st.setup || {}; S.app = st.app || {}; S.news = st.news;
     S.prev = new Map(S.jobs.map((j) => [j.id, { status: j.status, item: j.item, pct: j.pct }]));
   } catch { toast("Couldn't reach the Pluck engine. Close the window and open Pluck again."); }

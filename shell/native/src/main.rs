@@ -49,6 +49,18 @@ enum Msg {
     Clip(String),
     /// A message from the copied link card.
     Card(String),
+    /// The Pluck page asked to connect a site (only "instagram" for now).
+    SignIn(String),
+    /// The login was handed to the engine.
+    SignedIn(String),
+}
+
+/// The Connect Instagram window. The web view goes before the window so it is dropped first.
+struct SignIn {
+    web: WebView,
+    win: Window,
+    site: String,
+    sent: bool,
 }
 
 /// The copied link card. The web view goes before the window so it is dropped first.
@@ -108,7 +120,14 @@ fn main() {
         .expect("could not open the Pluck window");
 
     let mut context = WebContext::new(data_dir());
+    let page_proxy = proxy.clone();
     let builder = WebViewBuilder::new_with_web_context(&mut context)
+        .with_initialization_script("window.__pluckNative = { signIn: [\"instagram\"] };")
+        .with_ipc_handler(move |req: wry::http::Request<String>| {
+            if let Some(site) = req.body().strip_prefix("signin:") {
+                let _ = page_proxy.send_event(Msg::SignIn(site.to_string()));
+            }
+        })
         .with_html(WARMUP)
         .with_background_color(BG)
         .with_devtools(false)
@@ -205,6 +224,7 @@ fn main() {
     #[cfg(windows)]
     let mut tray: Option<tray_icon::TrayIcon> = None;
     let mut card: Option<Card> = None;
+    let mut signin: Option<SignIn> = None;
 
     if let Some(l) = listener {
         let proxy = proxy.clone();
@@ -218,8 +238,40 @@ fn main() {
     }
 
     event_loop.run(move |event, target, control_flow| {
-        *control_flow = ControlFlow::Wait;
+        // While the Connect Instagram window is open, look for the login every second or so.
+        *control_flow = if signin.is_some() { ControlFlow::WaitUntil(Instant::now() + Duration::from_millis(1200)) } else { ControlFlow::Wait };
         match event {
+            Event::NewEvents(StartCause::ResumeTimeReached { .. }) => {
+                if let Some(si) = signin.as_mut() {
+                    if !si.sent {
+                        if let Some(json) = login_cookies(&si.web, &si.site) {
+                            si.sent = true;
+                            let site = si.site.clone();
+                            let p = proxy.clone();
+                            std::thread::spawn(move || {
+                                let ok = http_post("/api/signin-save", &json).is_some();
+                                let _ = p.send_event(Msg::SignedIn(if ok { site } else { String::new() }));
+                            });
+                        }
+                    }
+                }
+            }
+            Event::UserEvent(Msg::SignIn(site)) => {
+                if site == "instagram" {
+                    if let Some(si) = signin.as_ref() {
+                        si.win.set_focus();
+                    } else {
+                        signin = open_signin(target, &mut context, &site);
+                    }
+                }
+            }
+            Event::UserEvent(Msg::SignedIn(site)) => {
+                signin = None;
+                window.set_visible(true);
+                window.set_focus();
+                let js = format!("window.pluckSignedIn && window.pluckSignedIn({})", js_string(&site));
+                let _ = webview.evaluate_script(&js);
+            }
             Event::NewEvents(StartCause::Init) => {
                 #[cfg(target_os = "macos")]
                 {
@@ -278,6 +330,12 @@ fn main() {
                 window.set_focus();
             }
             Event::WindowEvent { event: WindowEvent::CloseRequested, window_id, .. } => {
+                if let Some(si) = signin.as_ref() {
+                    if si.win.id() == window_id {
+                        signin = None;
+                        return;
+                    }
+                }
                 if let Some(c) = card.as_ref() {
                     if c.win.id() == window_id {
                         card = None;
@@ -452,6 +510,94 @@ fn note(m: &str) {
             let _ = writeln!(f, "{m}");
         }
     }
+}
+
+/// The Connect Instagram window: Instagram's own login page, in its own Pluck window.
+fn open_signin(target: &EventLoopWindowTarget<Msg>, context: &mut WebContext, site: &str) -> Option<SignIn> {
+    let win = WindowBuilder::new()
+        .with_title("Connect Instagram")
+        .with_inner_size(LogicalSize::new(460.0, 720.0))
+        .with_min_inner_size(LogicalSize::new(380.0, 560.0))
+        .with_theme(Some(Theme::Dark))
+        .with_window_icon(Icon::from_rgba(include_bytes!("../icon64.rgba").to_vec(), 64, 64).ok())
+        .build(target)
+        .ok()?;
+    let wb = WebViewBuilder::new_with_web_context(context)
+        .with_url("https://www.instagram.com/accounts/login/")
+        .with_devtools(false)
+        .with_clipboard(true)
+        .with_new_window_req_handler(|_url: String, _features| NewWindowResponse::Deny);
+    // Instagram shows its full login page to Safari, so the Mac window says it is Safari.
+    #[cfg(target_os = "macos")]
+    let wb = wb.with_user_agent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Safari/605.1.15");
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    let web = wb.build(&win).ok()?;
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    let web = {
+        use tao::platform::unix::WindowExtUnix;
+        use wry::WebViewBuilderExtUnix;
+        wb.build_gtk(win.default_vbox()?).ok()?
+    };
+    win.set_focus();
+    Some(SignIn { web, win, site: site.to_string(), sent: false })
+}
+
+/// Once you're logged in (Instagram has set "sessionid"), the login cookies as JSON for the engine.
+fn login_cookies(web: &WebView, site: &str) -> Option<String> {
+    let cookies = web.cookies_for_url("https://www.instagram.com/").ok()?;
+    if !cookies.iter().any(|c| c.name() == "sessionid" && !c.value().is_empty()) {
+        return None;
+    }
+    let list: Vec<String> = cookies
+        .iter()
+        .map(|c| {
+            let expires = c.expires_datetime().map(|d| d.unix_timestamp()).unwrap_or(0);
+            format!(
+                "{{\"name\":{},\"value\":{},\"domain\":{},\"path\":{},\"secure\":{},\"expires\":{}}}",
+                json_esc(c.name()),
+                json_esc(c.value()),
+                json_esc(c.domain().unwrap_or(".instagram.com")),
+                json_esc(c.path().unwrap_or("/")),
+                c.secure().unwrap_or(true),
+                expires
+            )
+        })
+        .collect();
+    Some(format!("{{\"site\":{},\"cookies\":[{}]}}", json_esc(site), list.join(",")))
+}
+
+/// A JSON string literal.
+fn json_esc(s: &str) -> String {
+    let mut o = String::from("\"");
+    for c in s.chars() {
+        match c {
+            '"' => o.push_str("\\\""),
+            '\\' => o.push_str("\\\\"),
+            c if (c as u32) < 0x20 => o.push_str(&format!("\\u{:04x}", c as u32)),
+            c => o.push(c),
+        }
+    }
+    o.push('"');
+    o
+}
+
+/// A JSON POST to the engine. Returns the body.
+fn http_post(path: &str, body: &str) -> Option<String> {
+    let addr: SocketAddr = ENGINE.parse().unwrap();
+    let mut s = TcpStream::connect_timeout(&addr, Duration::from_millis(800)).ok()?;
+    let _ = s.set_read_timeout(Some(Duration::from_secs(20)));
+    let req = format!(
+        "POST {path} HTTP/1.1\r\nHost: {ENGINE}\r\nContent-Type: application/json\r\nx-pluck: 1\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    );
+    s.write_all(req.as_bytes()).ok()?;
+    let mut buf = Vec::new();
+    let _ = s.read_to_end(&mut buf);
+    let text = String::from_utf8_lossy(&buf).to_string();
+    if !text.starts_with("HTTP/1.1 200") {
+        return None;
+    }
+    text.split_once("\r\n\r\n").map(|(_, b)| b.to_string())
 }
 
 /// A plain GET to the engine. Returns the body.

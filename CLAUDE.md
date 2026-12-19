@@ -19,6 +19,8 @@ joke that fits the theme. Keep it that way.
   the corner that loads `ui/popup.html` (so the note itself updates with the app).
   While "Pop up when I copy a link" is on, closing the window hides it (Dock on Mac, tray icon on Windows) and
   `--background` starts it hidden at login. It checks in with the engine every 10 seconds (`/api/native`).
+  Connect Instagram: the page posts `signin:instagram`; the window opens Instagram's login in its own window, and once
+  `sessionid` is set it posts the cookies to `/api/signin-save`, which keeps them in `signins/instagram.txt`.
 - `shell/launch.ts`: the launcher that ships inside the installers. It picks the newest good copy of the app
   (installed, staged update, or the one bundled with the installer), swaps updates in, and rolls back a version
   that fails to start. It is never auto updated, so keep it small and stable.
@@ -42,7 +44,7 @@ update plus restart), and when the version has no release yet it publishes `v<ve
 installs the next time Pluck opens. New themes are part of `ui/index.html`, so they ship the same way.
 
 Only bump `shell` in `app/version.json` (and `SHELL` in `shell/launch.ts`) when the app needs something new from
-the launcher, the native window or the installers (shell 2 = the native window, shell 3 = copied link card and running in the background). Copies with an older launcher are then told to download the new installer instead.
+the launcher, the native window or the installers (shell 2 = the native window, shell 3 = copied link card and running in the background, shell 4 = Connect Instagram window). Copies with an older launcher are then told to download the new installer instead.
 
 Never change the feed URL in `version.json` or the bundle id `com.matteblack.pluck`: installed copies depend on them.
 

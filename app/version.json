@@ -1,9 +1,9 @@
 {
-  "version": "1.4.4",
-  "shell": 3,
+  "version": "1.5.0",
+  "shell": 4,
   "feed": "https://github.com/chamatheyestudio/pluck/releases/latest/download/latest.json",
   "notes": [
-    "Copied links now wait in a Copied list inside Pluck. Nothing downloads until you press Download or Download all.",
-    "A small note tells you each link was added. Tap a copied link to open it with every format option."
+    "Connect Instagram: log in once inside Pluck and stories, highlights and private posts you follow save straight away. No more borrowing your browser's sign in.",
+    "You'll find it in Settings, or on the Connect Instagram button when a post needs it."
   ]
 }
