@@ -1,0 +1,30 @@
+# Manual check: which way of asking YouTube gets the top quality. Run from the Actions tab.
+name: yt-quality
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      - name: Get yt-dlp nightly
+        run: |
+          curl -fsSL -o yt-dlp https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/latest/download/yt-dlp_linux && chmod +x yt-dlp
+          ./yt-dlp --version
+      - name: Top quality per client
+        run: |
+          for u in "ytsearch1:Kanye West Closed On Sunday Official Video" "https://www.youtube.com/watch?v=LXb3EKWsInQ"; do
+            echo "=== $u"
+            for c in "" default tv web_safari web mweb android_vr ios tv_embedded "default,tv" "tv,web_safari"; do
+              args=(--js-runtimes "deno:$(which deno)" --no-warnings -J --no-playlist)
+              [ -n "$c" ] && args+=(--extractor-args "youtube:player_client=$c")
+              out=$(./yt-dlp "${args[@]}" "$u" 2>/tmp/err) || true
+              if [ -z "$out" ]; then echo "  [$c] failed: $(tail -c 200 /tmp/err)"; continue; fi
+              echo "$out" | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin); d=d["entries"][0] if d.get("_type")=="playlist" else d
+          v=[f for f in d.get("formats",[]) if f.get("vcodec") not in (None,"none") and f.get("height")]
+          top=max(v,key=lambda f:f["height"]) if v else None
+          print("  [%s] %s | top %sp %s | heights %s" % (sys.argv[1] or "none", d.get("id"), top and top["height"], top and top.get("vcodec"), sorted({f["height"] for f in v})))' "$c"
+            done
+          done
