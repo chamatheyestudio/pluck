@@ -24,7 +24,7 @@ feed = {
     "shell": v.get("shell", 1),
     "notes": v.get("notes", []),
     "app": {"url": f"{base}/app.zip", "sha256": hashlib.sha256(open(z, "rb").read()).hexdigest(), "size": os.path.getsize(z)},
-    "downloads": {"mac": f"{base}/Pluck.dmg", "windows": f"{base}/Pluck-Setup.exe"},
+    "downloads": {"mac": f"{base}/Pluck-{v['version']}.dmg", "windows": f"{base}/Pluck-Setup-{v['version']}.exe"},
     "page": base.replace("/releases/download/", "/releases/tag/"),
 }
 with open(os.path.join(out, "latest.json"), "w") as f:

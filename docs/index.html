@@ -421,6 +421,17 @@ footer em { color: var(--gold); font-size: 17px; }
   var ua = navigator.userAgent || '', pf = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
   var isMac = /Mac/i.test(pf) && !/iPhone|iPad/i.test(ua), isWin = /Win/i.test(pf);
   var REL = 'https://github.com/chamatheyestudio/pluck/releases/latest/download/';
+  // Link the newest release's files, which carry the version in their names (Pluck-1.5.1.dmg).
+  fetch('https://api.github.com/repos/chamatheyestudio/pluck/releases/latest').then(function (r) { return r.ok ? r.json() : null; }).then(function (rel) {
+    if (!rel || !rel.tag_name) return;
+    var v = rel.tag_name.replace(/^v/, ''), names = (rel.assets || []).map(function (x) { return x.name; });
+    var mac = 'Pluck-' + v + '.dmg', win = 'Pluck-Setup-' + v + '.exe', base = 'https://github.com/chamatheyestudio/pluck/releases/download/' + rel.tag_name + '/';
+    var swap = function (from, to) { if (names.indexOf(to) < 0) return; [].forEach.call(document.querySelectorAll('a[href$="/' + from + '"]'), function (a) { a.href = base + to; }); };
+    swap('Pluck.dmg', mac); swap('Pluck-Setup.exe', win);
+    [].forEach.call(document.querySelectorAll('.req'), function (p) { p.textContent += ' Version ' + v + '.'; });
+    var hs = $('#heroSub'); if (hs) hs.insertAdjacentText('beforeend', ' Version ' + v + '.');
+    if (isMac || isWin) $('#heroBtn').href = base + (isMac ? mac : win);
+  }).catch(function () {});
   if (isMac || isWin) {
     var plat = isMac ? 'mac' : 'win';
     $('#plat-' + plat).classList.add('mine'); $('#you-' + plat).hidden = false;

@@ -1,8 +1,9 @@
 {
-  "version": "1.5.1",
+  "version": "1.5.2",
   "shell": 4,
   "feed": "https://github.com/chamatheyestudio/pluck/releases/latest/download/latest.json",
   "notes": [
-    "YouTube videos in 4K and 1440p now show those qualities, so you can save the sharpest version."
+    "Installer downloads now carry the version in their name, like Pluck-Setup-1.5.2.exe, so you can tell which one you have.",
+    "YouTube videos in 4K and 1440p show those qualities."
   ]
 }

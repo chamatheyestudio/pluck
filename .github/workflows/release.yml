@@ -257,5 +257,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 scripts/release-notes.py > notes.md
-          gh release create "v${{ needs.check.outputs.version }}" dist/Pluck.dmg dist/Pluck-Setup.exe dist/app.zip dist/latest.json \
+          V="${{ needs.check.outputs.version }}"
+          # Downloads carry the version in their name. The plain names stay too, so links already shared keep working.
+          cp dist/Pluck.dmg "dist/Pluck-$V.dmg"; cp dist/Pluck-Setup.exe "dist/Pluck-Setup-$V.exe"
+          gh release create "v${{ needs.check.outputs.version }}" "dist/Pluck-$V.dmg" "dist/Pluck-Setup-$V.exe" dist/Pluck.dmg dist/Pluck-Setup.exe dist/app.zip dist/latest.json \
             --target "$GITHUB_SHA" --title "Pluck ${{ needs.check.outputs.version }}" --notes-file notes.md --latest
