@@ -47,11 +47,12 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
-; Close a running Pluck (its window and its engine) so files can be replaced. Only touches Pluck's own files.
+; Close a running Pluck so files can be replaced: its window, its engine, and any download helper (yt-dlp,
+; gallery-dl, ffmpeg) still running from Pluck's folder. Only touches programs inside Pluck's own folder.
 !macro StopPluck
-  nsExec::Exec `powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Get-Process deno,pluck -ErrorAction SilentlyContinue | Where-Object { $$_.Path -and $$_.Path.StartsWith((Join-Path $$env:LOCALAPPDATA 'Pluck'), [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force"`
+  nsExec::Exec `powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$d = (Join-Path $$env:LOCALAPPDATA 'Pluck') + '\'; Get-Process -ErrorAction SilentlyContinue | Where-Object { $$_.Path -and $$_.Path.StartsWith($$d, [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force"`
   Pop $0
-  Sleep 500
+  Sleep 800
 !macroend
 
 Function OpenPluck
@@ -106,4 +107,8 @@ Section "Uninstall"
   DeleteRegValue HKCU "${RUN_KEY}" "Pluck"
   DeleteRegKey HKCU "${UNINST_KEY}"
   RMDir /r "$INSTDIR"
+  ; A file can stay locked for a moment after its program closes: try once more.
+  IfFileExists "$INSTDIR\*.*" 0 +3
+    Sleep 1500
+    RMDir /r "$INSTDIR"
 SectionEnd
