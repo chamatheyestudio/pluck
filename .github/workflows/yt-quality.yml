@@ -12,6 +12,7 @@ jobs:
           curl -fsSL -o yt-dlp https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/latest/download/yt-dlp_linux && chmod +x yt-dlp
           ./yt-dlp --version
       - name: Top quality per client
+        shell: bash {0}
         run: |
           for u in "ytsearch1:Kanye West Closed On Sunday Official Video" "https://www.youtube.com/watch?v=LXb3EKWsInQ"; do
             echo "=== $u"
@@ -22,7 +23,8 @@ jobs:
               if [ -z "$out" ]; then echo "  [$c] failed: $(tail -c 200 /tmp/err)"; continue; fi
               echo "$out" | python3 -c '
           import json,sys
-          d=json.load(sys.stdin); d=d["entries"][0] if d.get("_type")=="playlist" else d
+          d=json.load(sys.stdin); d=(d.get("entries") or [None])[0] if d.get("_type")=="playlist" else d
+          if not d: print("  [%s] no video: %s" % (sys.argv[1] or "none", open("/tmp/err").read()[-300:].replace(chr(10)," "))); sys.exit()
           v=[f for f in d.get("formats",[]) if f.get("vcodec") not in (None,"none") and f.get("height")]
           top=max(v,key=lambda f:f["height"]) if v else None
           print("  [%s] %s | top %sp %s | heights %s" % (sys.argv[1] or "none", d.get("id"), top and top["height"], top and top.get("vcodec"), sorted({f["height"] for f in v})))' "$c"
