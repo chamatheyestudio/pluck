@@ -347,7 +347,11 @@ async function signout(site: string) {
 }
 
 function ytAttempts(platform: string): string[][] {
-  const a: string[][] = [...loginArgs(platform), []];
+  const a: string[][] = [...loginArgs(platform)];
+  // YouTube's usual answer often stops at 1080p. Its TV and VR apps are offered 4K too, so ask all three and
+  // take the best of what comes back.
+  if (platform === "youtube") a.push(["--extractor-args", "youtube:player_client=default,tv,android_vr"]);
+  a.push([]);
   if (platform === "youtube") {
     a.push(["--extractor-args", "youtube:player_client=default,visionos,web_embedded,mweb"]);
     a.push(["--extractor-args", "youtube:player_client=visionos,web_embedded"]);
